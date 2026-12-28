@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Metronomic TMZ Planner</title>
+  <title>Dose-Dense/ Metronomic Temozolomide</title>
   <style>
     :root {
       --bg: #f4efe5;
@@ -167,13 +167,14 @@
     }
 
     input,
+    select,
     button {
       width: 100%;
       font-size: 16px;
       font-family: inherit;
     }
 
-    input {
+    input, select {
       padding: 14px 16px;
       border: 1px solid var(--border);
       border-radius: var(--radius-sm);
@@ -182,7 +183,7 @@
       transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
     }
 
-    input:focus {
+    input:focus, select:focus {
       outline: none;
       border-color: var(--brand);
       box-shadow: 0 0 0 4px rgba(139, 94, 52, 0.14);
@@ -201,7 +202,7 @@
       flex-wrap: wrap;
     }
 
-    button {
+    button, .order-button {
       width: auto;
       min-width: 180px;
       padding: 14px 22px;
@@ -225,6 +226,11 @@
     button:active {
       transform: translateY(0);
     }
+
+    .order-button { text-decoration: none; display: inline-block; text-align: center; }
+    .protocols { margin-bottom: 24px; }
+    .protocols .button-row { margin-top: 10px; }
+    .field-note { margin: 0; color: var(--muted); font-size: 13px; }
 
     .secondary-button {
       background: rgba(255,255,255,0.96);
@@ -450,13 +456,13 @@
     }
 
     .chemo {
-      background: linear-gradient(180deg, #eef6ff 0%, var(--chemo) 100%);
+      background: var(--chemo);
       box-shadow: inset 0 0 0 1px var(--chemo-border);
       font-weight: 700;
     }
 
     .rest-day {
-      background: linear-gradient(180deg, #f7fbf2 0%, var(--rest) 100%);
+      background: var(--rest);
       box-shadow: inset 0 0 0 1px var(--rest-border);
     }
 
@@ -498,7 +504,7 @@
     }
 
     .selectable-date:hover {
-      background: #fef5e9;
+      outline-style: solid;
     }
 
     .selection-note {
@@ -579,11 +585,19 @@
   <div class="page">
     <section class="hero">
       <div class="eyebrow">Treatment Planning</div>
-      <h1>Metronomic TMZ Planner</h1>
+      <h1>Dose-Dense/ Metronomic Temozolomide</h1>
       <p class="subtitle">Personalized guide to chemotherapy.</p>
     </section>
 
     <section class="card setup-card">
+      <div class="protocols">
+        <h2>Protocol templates</h2>
+        <div class="button-row">
+          <button type="button" class="secondary-button" onclick="applyProtocol('ucsf')">UCSF protocol</button>
+          <button type="button" class="secondary-button" onclick="applyProtocol('rtog')">RTOG 0625</button>
+          <button type="button" class="secondary-button" onclick="applyProtocol('rescue')">RESCUE Trial</button>
+        </div>
+      </div>
       <div class="input-grid">
         <div class="field field-wide">
           <label for="patientName">Name</label>
@@ -625,6 +639,23 @@
         </div>
 
         <div class="field">
+          <label for="tmzDose">TMZ dose (mg/m²)</label>
+          <input type="number" id="tmzDose" min="0.1" step="any" value="100" required>
+        </div>
+        <div class="field">
+          <label for="regimen">Timing</label>
+          <select id="regimen">
+            <option value="7on7off">7 days on / 7 days off</option>
+            <option value="21on7off">21 days on / 7 days off</option>
+            <option value="daily">Daily</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="cycleCount">Number of cycles</label>
+          <input type="number" id="cycleCount" min="1" step="1" value="12" required>
+          <p class="field-note">Each cycle is 28 days. The 7-on/7-off pattern repeats twice per cycle.</p>
+        </div>
+        <div class="field">
           <label for="tmzTime">TMZ time</label>
           <input type="time" id="tmzTime" value="22:00">
         </div>
@@ -633,13 +664,12 @@
       <div class="button-row">
         <button type="button" onclick="generate()">Generate Planner</button>
         <button type="button" id="downloadPrintableBtn" class="secondary-button" onclick="downloadPrintablePdf()" disabled>Download as PDF</button>
-        <button type="button" class="secondary-button" onclick="resetCycleChecks()">Reset Cycle Checks</button>
-        <p class="export-hint">Downloads a full-calendar PDF snapshot without opening the print dialog.</p>
+        <a class="order-button" href="https://elizermmontemayor-prog.github.io/carELInk/" target="_blank" rel="noopener noreferrer">Order Medications</a>
       </div>
     </section>
 
     <section class="card">
-      <h2>Metronomic TMZ Schedule</h2>
+      <h2>Temozolomide Schedule</h2>
       <div class="phase-grid">
         <div class="info-stack">
           <div class="info-box">
@@ -655,8 +685,8 @@
             <div class="metric-grid">
               <div class="metric">BSA<strong id="metricBsa">-</strong></div>
               <div class="metric">Daily Dose<strong id="metricDose">-</strong></div>
-              <div class="metric">Regimen<strong>7 on / 7 off</strong></div>
-              <div class="metric">Cycles<strong>12</strong></div>
+              <div class="metric">Regimen<strong id="metricRegimen">7 on / 7 off</strong></div>
+              <div class="metric">Cycles<strong id="metricCycles">12</strong></div>
             </div>
           </div>
         </div>
@@ -665,7 +695,6 @@
           <div class="legend">
             <span class="legend-tmz">TMZ</span>
             <span class="legend-rest">Off</span>
-            <span class="legend-start">Cycle start</span>
           </div>
           <div id="calendar"></div>
         </div>
@@ -674,7 +703,50 @@
   </div>
 
   <script>
-    const totalCycles = 12;
+    let totalCycles = 12;
+    let dosePerM2 = 100;
+    let selectedRegimen = "7on7off";
+    const regimens = {
+      "7on7off": { label: "7 on / 7 off", treatmentDays: 14 },
+      "21on7off": { label: "21 on / 7 off", treatmentDays: 21 },
+      daily: { label: "Daily", treatmentDays: 28 }
+    };
+
+    function applyProtocol(key) {
+      const presets = {
+        ucsf: { dose: 150, regimen: "7on7off" },
+        rtog: { dose: 100, regimen: "21on7off" },
+        rescue: { dose: 50, regimen: "daily" }
+      };
+      const preset = presets[key];
+      document.getElementById("tmzDose").value = preset.dose;
+      document.getElementById("regimen").value = preset.regimen;
+      document.getElementById("cycleCount").value = 12;
+      updateSettings();
+    }
+
+    function updateSettings() {
+      const doseField = document.getElementById("tmzDose");
+      const cyclesField = document.getElementById("cycleCount");
+      if (!doseField.reportValidity() || !cyclesField.reportValidity()) {
+        downloadPrintableBtn.disabled = true;
+        return false;
+      }
+      const nextRegimen = document.getElementById("regimen").value;
+      const nextCycles = Number(cyclesField.value);
+      if (nextRegimen !== selectedRegimen || nextCycles !== totalCycles) {
+        cycleAnswers = Array(nextCycles).fill(null);
+        cycleOverrides = Array(nextCycles).fill(null);
+        selectingCycleIndex = null;
+      }
+      dosePerM2 = Number(doseField.value);
+      selectedRegimen = nextRegimen;
+      totalCycles = nextCycles;
+      metricRegimen.textContent = regimens[selectedRegimen].label;
+      metricCycles.textContent = totalCycles;
+      if (plannerGenerated) refreshCalendar();
+      return true;
+    }
     let heightUnit = "cm";
     let weightUnit = "kg";
     let cycleAnswers = Array(totalCycles).fill(null);
@@ -849,7 +921,7 @@
     function getCycleInfo(date, schedule) {
       const cellDate = normalizeDate(date);
       for (const cycle of schedule) {
-        const diff = Math.floor((cellDate - cycle.actualStart) / (1000 * 60 * 60 * 24));
+        const diff = Math.round((Date.UTC(cellDate.getFullYear(), cellDate.getMonth(), cellDate.getDate()) - Date.UTC(cycle.actualStart.getFullYear(), cycle.actualStart.getMonth(), cycle.actualStart.getDate())) / 86400000);
         if (diff >= 0 && diff < 28) {
           return {
             cycle: cycle.index + 1,
@@ -862,7 +934,10 @@
     }
 
     function isTmzDay(cycleDay) {
-      return (cycleDay >= 1 && cycleDay <= 7) || (cycleDay >= 15 && cycleDay <= 21);
+      if (cycleDay < 1 || cycleDay > 28) return false;
+      if (selectedRegimen === "daily") return true;
+      if (selectedRegimen === "21on7off") return cycleDay <= 21;
+      return cycleDay <= 7 || (cycleDay >= 15 && cycleDay <= 21);
     }
 
     function renderCycleControlItem(cycle) {
@@ -1027,12 +1102,13 @@
           const cellDate = normalizeDate(current);
           let text = `<strong>${current.getDate()}</strong>`;
 
-          if (dayOfWeek === 0 || dayOfWeek === 6) cell.classList.add("weekend");
+          cell.classList.add("rest-day");
 
           const cycleInfo = getCycleInfo(cellDate, schedule);
           if (cycleInfo) {
             const tmzDay = isTmzDay(cycleInfo.day);
             text += `<br><span class="day-label">C${cycleInfo.cycle} D${cycleInfo.day}</span>`;
+            cell.classList.remove("rest-day");
             cell.classList.add(tmzDay ? "chemo" : "rest-day");
 
             if (cycleInfo.day === 1) {
@@ -1097,9 +1173,9 @@
       if (!heightCm || !weightKg) return;
 
       const bsa = 0.007184 * Math.pow(heightCm, 0.725) * Math.pow(weightKg, 0.425);
-      const dose = roundTwenty(bsa * 100);
+      const dose = roundTwenty(bsa * dosePerM2);
       const caps = tabletBreakdown(dose);
-      const treatmentDays = totalCycles * 14;
+      const treatmentDays = totalCycles * regimens[selectedRegimen].treatmentDays;
       const total100 = caps.n100 * treatmentDays;
       const total20 = caps.n20 * treatmentDays;
 
@@ -1110,9 +1186,10 @@
 Height: ${heightCm.toFixed(1)} cm
 Weight: ${weightKg.toFixed(1)} kg
 
+Prescribed: ${dosePerM2} mg/m²
 Dose: ${dose} mg (${caps.n100}x100mg + ${caps.n20}x20mg)
 
-TOTAL for 12 cycles:
+TOTAL for ${totalCycles} cycles:
 Treatment days: ${treatmentDays}
 100mg: ${total100} caps (${boxes(total100)} boxes)
 20mg: ${total20} caps (${boxes(total20)} boxes)`;
@@ -1128,13 +1205,6 @@ Treatment days: ${treatmentDays}
         { label: "Temozolomide", time: tmz },
         { label: "May eat again", time: eatAgain }
       ]);
-    }
-
-    function resetCycleChecks() {
-      cycleAnswers = Array(totalCycles).fill(null);
-      cycleOverrides = Array(totalCycles).fill(null);
-      selectingCycleIndex = null;
-      refreshCalendar();
     }
 
     function syncFormValues(sourceRoot, cloneRoot) {
@@ -1322,9 +1392,9 @@ Treatment days: ${treatmentDays}
       const heightCm = getHeightCm();
       const weightKg = getWeightKg();
       const bsa = 0.007184 * Math.pow(heightCm, 0.725) * Math.pow(weightKg, 0.425);
-      const dose = roundTwenty(bsa * 100);
+      const dose = roundTwenty(bsa * dosePerM2);
       const caps = tabletBreakdown(dose);
-      const treatmentDays = totalCycles * 14;
+      const treatmentDays = totalCycles * regimens[selectedRegimen].treatmentDays;
       const total100 = caps.n100 * treatmentDays;
       const total20 = caps.n20 * treatmentDays;
       const tmz = parseTime(tmzTime.value || "22:00");
@@ -1432,11 +1502,7 @@ Treatment days: ${treatmentDays}
           const cellDate = new Date(monthDate.getFullYear(), monthDate.getMonth(), dayNumber);
           const cycleInfo = dayNumber >= 1 && dayNumber <= daysInMonth ? getCycleInfo(cellDate, schedule) : null;
           const tmzDay = cycleInfo ? isTmzDay(cycleInfo.day) : false;
-          const fill = !cycleInfo
-            ? "#fffdfa"
-            : tmzDay
-              ? "#d8ebff"
-              : "#eef4e7";
+          const fill = tmzDay ? "#d8ebff" : "#eef4e7";
           ctx.fillStyle = fill;
           ctx.fillRect(cellX, cellY, cellWidth, cellHeight);
           ctx.strokeStyle = "#d9cbb9";
@@ -1488,7 +1554,7 @@ Treatment days: ${treatmentDays}
       let y = margin;
       fillRoundedRect(ctx, margin, y, width - margin * 2, 166, 28, "#fffdf8", "#dcc9ad");
       drawPill(ctx, "Treatment Planning", margin + 32, y + 30, "#f0e2cf", "#65421f", 13);
-      drawText(ctx, "Metronomic TMZ Planner", margin + 32, y + 62, { size: 48, weight: "800", color: "#452f1d" });
+      drawText(ctx, "Dose-Dense/ Metronomic Temozolomide", margin + 32, y + 62, { size: 38, weight: "800", color: "#452f1d" });
       drawText(ctx, "Personalized guide to chemotherapy.", margin + 32, y + 122, { size: 19, color: "#7c6954" });
       y += 190;
 
@@ -1514,12 +1580,12 @@ Treatment days: ${treatmentDays}
         `Temozolomide: ${formatTime(data.tmz)}`,
         `May eat again: ${formatTime(eatAgain)}`,
         "",
-        "Regimen: 7 on / 7 off",
-        "Cycles: 12"
+        `Regimen: ${regimens[selectedRegimen].label}`,
+        `Cycles: ${totalCycles} (28 days each)`
       ], rightX, y, rightWidth);
       y += 210;
 
-      drawText(ctx, "Metronomic TMZ Schedule", margin, y, { size: 26, weight: "800", color: "#452f1d" });
+      drawText(ctx, "Temozolomide Schedule", margin, y, { size: 26, weight: "800", color: "#452f1d" });
       y += 44;
 
       months.forEach((month, index) => {
@@ -1567,6 +1633,7 @@ Treatment days: ${treatmentDays}
     }
 
     function generate() {
+      if (!updateSettings()) return;
       const start = parseDateValue(startDate.value);
       const heightCm = getHeightCm();
       const weightKg = getWeightKg();
@@ -1584,6 +1651,10 @@ Treatment days: ${treatmentDays}
       refreshCalendar();
     }
 
+    ["tmzDose", "regimen", "cycleCount"].forEach((id) => {
+      document.getElementById(id).addEventListener("change", updateSettings);
+    });
+    tmzTime.addEventListener("change", () => { if (plannerGenerated) refreshCalendar(); });
     startDate.value = todayIso();
     setHeightUnit("cm");
     setWeightUnit("kg");
